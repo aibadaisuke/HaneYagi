@@ -10,7 +10,7 @@
 | バージョン | 番号は未定 |
 | リポジトリ | https://github.com/aibadaisuke/HaneYagi （公開） |
 | 確認した基準コミット | 最初のコミット |
-| 本番 | GitHub Pages は未設定。公開する場合のURLは https://aibadaisuke.github.io/HaneYagi/ |
+| 本番 | GitHub Pages を設定済み（`main` のルート）。URLは https://aibadaisuke.github.io/HaneYagi/ |
 
 ## 2. ここまでの経緯
 
