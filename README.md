@@ -1,7 +1,7 @@
 # ハネヤギ / HaneYagi
 
-走って跳ぶ、白黒のブラウザゲーム。約5kmを助走し、先端で指を離して、高さの記録に挑む。
-A black-and-white browser game. Run about 5 km, let go at the edge, and see how high the goat flies.
+走って跳ぶ、白黒のブラウザゲーム。約7kmを助走し、音速を超え、先端で指を離して、高さの記録に挑む。
+A black-and-white browser game. Run about 7 km, break the sound barrier, let go at the edge, and see how high the goat flies.
 
 - スマートフォン：ボタンを押したまま上へスライドして加速、ジャンプ台の先端で離す
 - パソコン：マウスのドラッグ、またはスペースキーを押しながら上下キー
