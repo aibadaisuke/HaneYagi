@@ -40,9 +40,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #panel{position:fixed;inset:auto 0 0 0;height:var(--p);background:#000;display:grid;place-items:center;color:#aaa}
 body.inv #panel{border-top:3px solid #fff}
 body.neg #panel{box-shadow:0 -3px 0 #fff}
-#trk,#trk span{transition:opacity .3s,border-color .3s}
+#trk,#trk span{transition:opacity .3s,border-color .3s,transform .18s ease-out}
 body:not(.ride) #trk{border-color:transparent}
-body:not(.ride) #trk span{opacity:0}
+body:not(.ride) #trk span,#trk span.out{opacity:0}
 #trk{position:relative;width:calc(var(--p)*.44);height:calc(var(--p)*.86);border:2px solid #666;border-radius:999px}
 #trk span{position:absolute;left:calc(100% + 16px);font-size:16px;white-space:nowrap;transform:translateY(-50%)}
 #trk span.l{left:auto;right:calc(100% + 16px)}
@@ -370,14 +370,14 @@ function draw(dt){c=main;c.setTransform(DP,0,0,DP,0,0);const B=base(),fly=state=
  document.body.classList.toggle('neg',neg);if(neg){const q=g.neg/.18;c.save();c.setTransform(DP,0,0,DP,0,0);if(q<1){c.beginPath();c.arc(gx,gy,Math.hypot(W,H)*q,0,7);c.clip()}c.globalCompositeOperation='difference';c.fillStyle='#fff';c.fillRect(0,0,W,H);c.restore()}
  {const t='体力 '+pct(g.st)+'%';if($('pct').textContent!==t)$('pct').textContent=t}const at=p=>`calc(3px + (100% - 6px)*${p})`;$('goalS').style.left=at(T.top);$('goal').style.left=at(STG.goal/500);$('spb').classList.toggle('over',(run||!!res)&&(res||slow?g.in:g.v)>=STG.goal);$('st').style.transform=`scaleX(${g.st})`;$('sp').style.transform=`scaleX(${clamp((slow||res?g.in:Math.abs(g.v))/500,0,1)})`;$('stb').className='bar'+(run&&holding&&u>.1&&g.st<T.full?' low':run&&!slow&&u<.1&&g.st<1?' up':'');
  const km=run||state==='trip'?(slow?g.in:Math.abs(g.v))>=MACH?spd(slow?g.in:Math.abs(g.v)).replace('ハ','ハ '):'速度 '+spd(Math.abs(slow?g.in:g.v)):'速度';if($('kmh').textContent!==km)$('kmh').textContent=km;
- uShow+=(u-uShow)*e(holding?40:12);const j=calm||!holding?0:(slow?3:r*5*(.3+u*.7)),ph=$('panel').clientHeight,rd=(run&&!demo)||state==='count';$('fx').hidden=!demo&&state!=='title';document.body.classList.toggle('ride',rd);ride+=((rd?1:0)-ride)*e(9);
+ uShow+=(u-uShow)*e(holding?40:12);const j=calm||!holding?0:(slow?3:r*5*(.3+u*.7)),ph=$('panel').clientHeight,rd=(run&&!demo)||state==='count';{const h=!demo&&state!=='title';if($('fx').hidden!==h){$('fx').hidden=h;laySide()}}document.body.classList.toggle('ride',rd);ride+=((rd?1:0)-ride)*e(9);
  $('btn').style.transform=`translate(${(Math.random()-.5)*j}px,${-(1-ride)*ph*.21-uShow*ph*.42+(Math.random()-.5)*j}px) scale(${holding?.95:1})`}
 
 /* ===== 画像の保存とXへの投稿（ジャンプ成功時だけ）。画像にはURLを入れない ===== */
 const PAGE='https://aibadaisuke.github.io/HaneYagi/';let shot=null,shotId=0;
 function shareReady(){const n=Math.floor(res.H).toLocaleString('ja-JP')+'m';
  $('post').href='https://x.com/intent/post?text='+encodeURIComponent(`ハネヤギで ${n} 跳んだ！\n進入 ${spd(g.in)}・残り体力 ${pct(res.st)}%\n#ハネヤギ ${PAGE}`);
- $('share').hidden=false;const id=++shotId;shot=null;setTimeout(()=>{if(id===shotId&&state==='end'&&res)snap(id)},600)}
+ $('share').hidden=false;laySide();const id=++shotId;shot=null;setTimeout(()=>{if(id===shotId&&state==='end'&&res)snap(id)},600)}
 function shareOff(){shotId++;shot=null;$('share').hidden=true}
 function snap(id){ // 4:5の画像を別に描く。画面の大きさには左右されない
  const k={W,H,DP,S:cam.S,gy:cam.gy,b:base(),shake,ride,uShow},im=document.createElement('canvas');im.width=1080;im.height=1350;
@@ -415,10 +415,25 @@ function frame(n){const dt=Math.min(.05,(n-last)/1000);last=n;
  else{acc+=dt;while(acc>=1/120&&!stop){step(1/120);acc-=1/120}}
  draw(dt);hum();requestAnimationFrame(frame)}
 
+/* ===== ボタンの左右の位置。指で押した所へ寄ってきて、次もそこに出る。side=-1(左端)〜0(中央)〜1(右端) ===== */
+const SIDEKEY='goat-jump:side';let side=0;try{side=clamp(parseFloat(localStorage.getItem(SIDEKEY))||0,-1,1)}catch(e){}
+const sideMax=()=>Math.max(0,$('panel').clientWidth/2-$('trk').offsetWidth/2-14);
+function laySide(){const P=$('panel'),w=P.clientWidth,hw=$('trk').offsetWidth/2,o=side*sideMax(),r=$('btn').offsetWidth/2,bx=w/2+o;$('trk').style.transform=`translateX(${o}px)`;
+ // 外側の「全力」「休む」は、入らなければ隠す
+ for(const s of document.querySelectorAll('#trk span'))s.classList.toggle('out',(s.className.includes('l')?bx-hw:w-bx-hw)<58);
+ // タイトルと結果のボタンが丸いボタンと重なるときは、内側へ並べ直す
+ const top=(P.clientHeight-parseFloat(getComputedStyle(P).paddingBottom))/2-r,L=[$('post'),$('save'),$('fx')];for(const b of L)b.style.transform='';
+ const hit=b=>b.offsetWidth&&b.offsetTop+b.offsetHeight>top&&b.offsetLeft<bx+r+10&&b.offsetLeft+b.offsetWidth>bx-r-10,mv=(b,x)=>b.style.transform=`translateX(${x-b.offsetLeft}px)`,[a,s,f]=L;
+ if(hit(a)||hit(s)){if(o>0){const x=bx-r-14-s.offsetWidth;mv(s,x);mv(a,Math.min(a.offsetLeft,x-14-a.offsetWidth))}else{const x=bx+r+14;mv(a,x);mv(s,Math.max(s.offsetLeft,x+a.offsetWidth+14))}}
+ if(hit(f))mv(f,o>0?bx-r-14-f.offsetWidth:bx+r+14)}
+function follow(x){const w=$('panel').clientWidth,m=sideMax(),r=$('btn').offsetWidth/2;if(!m||Math.abs(x-(w/2+side*m))<=r)return; // 今のボタンの上を押したなら動かさない
+ side=Math.abs(x-w/2)<r*.6?0:clamp((x-w/2)/m,-1,1);try{localStorage.setItem(SIDEKEY,side.toFixed(3))}catch(e){}laySide()}
+addEventListener('resize',laySide);
+
 /* ===== 入力：押した位置から上へずらした分が加速 ===== */
 let pid=null,sp=false,py=0;const keys={up:false,down:false};
 const ui=e=>e.target.closest&&e.target.closest('#share,#shot,#fx,#ask');
-addEventListener('pointerdown',e=>{if(ui(e))return;if(pid!==null||e.button>0)return;e.preventDefault();pid=e.pointerId;py=e.clientY;press()});
+addEventListener('pointerdown',e=>{if(ui(e))return;if(pid!==null||e.button>0)return;e.preventDefault();pid=e.pointerId;py=e.clientY;if(e.pointerType!=='mouse')follow(e.clientX);press()});
 addEventListener('pointermove',e=>{if(e.pointerId!==pid||!holding)return;const t=$('panel').clientHeight*.42;u=clamp((py-e.clientY)/t,0,1);if(e.clientY>py)py=e.clientY;if(py-e.clientY>t)py=e.clientY+t});
 for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(e.pointerId===pid){pid=null;release()}});
 // iPhoneの虫めがね（連打してから長押しで出る）を止める。画面全体だけでは効かなかったので、触る要素にも直接付ける
@@ -429,5 +444,5 @@ const act=e=>e.code==='Space'||e.code==='Enter',ud={ArrowUp:'up',KeyW:'up',Arrow
 addEventListener('keydown',e=>{if(ui(e)||!$('shot').hidden||!$('ask').hidden)return;if(act(e)){e.preventDefault();if(!e.repeat&&!sp){sp=true;press()}}else if(ud[e.code]){e.preventDefault();if(holding&&sp)keys[ud[e.code]]=true}});
 addEventListener('keyup',e=>{if(act(e)){if(ui(e)&&!sp)return;e.preventDefault();sp=false;keys.up=keys.down=false;release()}else if(ud[e.code])keys[ud[e.code]]=false});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pid=null;sp=false;keys.up=keys.down=false;if(state!=='end')title();if(AC)AC.suspend()}else if(AC)AC.resume()});
-title();requestAnimationFrame(frame);
+title();laySide();requestAnimationFrame(frame);
 </script></body></html>
