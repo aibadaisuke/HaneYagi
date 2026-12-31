@@ -46,21 +46,21 @@ body:not(.ride) #trk span{opacity:0}
 #trk span.l{left:auto;right:calc(100% + 16px)}
 #btn{position:absolute;left:50%;bottom:calc(var(--p)*.022);margin-left:calc(var(--p)*-.195);width:calc(var(--p)*.39);height:calc(var(--p)*.39);border:0;border-radius:50%;background:#929292;color:#000;font:inherit;font-size:clamp(14px,calc(var(--p)*.072),28px);line-height:1.2;white-space:pre-line;padding:0;touch-action:none}
 #btn:focus-visible{outline:3px solid #fff;outline-offset:4px}
-#share button,#share a{position:absolute;bottom:14px;height:44px;padding:0 12px;border:3px solid var(--fg);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit;font-size:16px;line-height:38px;text-decoration:none;white-space:nowrap;cursor:pointer}
-#share button{left:12px}#share a{right:12px}
+#share{position:absolute;inset:0;z-index:1;pointer-events:none}
+#share button,#share a{position:absolute;top:calc(var(--p)*.09);height:44px;padding:0 12px;border:3px solid #fff;border-radius:8px;background:#000;color:#fff;pointer-events:auto;font:inherit;font-size:16px;line-height:38px;text-decoration:none;white-space:nowrap;cursor:pointer}
+#share a{left:max(12px,calc(50% - 260px))}#share button{right:max(12px,calc(50% - 260px))}
 #share :focus-visible,#shot :focus-visible{outline:3px solid #999;outline-offset:2px}
 #shot{position:fixed;inset:0;z-index:2;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;touch-action:auto}
 #shot img{max-width:100%;max-height:calc(100% - 110px);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 #shot button{height:44px;padding:0 24px;border:0;border-radius:8px;background:#929292;color:#000;font:inherit}
 #share[hidden],#shot[hidden]{display:none}
-@media(max-height:480px){#share button,#share a{bottom:8px}#hud{top:8px}#hud>div:last-child{text-align:right}#msg{top:36px}#big{font-size:28px;white-space:normal}#big.num{font-size:40px}#sub{font-size:14px;line-height:1.3;margin-top:2px}#btn{font-size:11px}#tip{margin-top:3px;font-size:14px;padding:1px 10px}}
+@media(max-height:480px){#share button,#share a{top:calc(50% - 22px)}#hud{top:8px}#hud>div:last-child{text-align:right}#msg{top:36px}#big{font-size:28px;white-space:normal}#big.num{font-size:40px}#sub{font-size:14px;line-height:1.3;margin-top:2px}#btn{font-size:11px}#tip{margin-top:3px;font-size:14px;padding:1px 10px}}
 @media(prefers-reduced-motion:reduce){#hud .low,#hud .up,.over,#big.pop{animation:none}}
 </style></head><body>
 <div id="scene"><canvas id="cv"></canvas>
 <div id="hud"><div><div class="bar" id="stb"><i id="st"></i></div><div class="goal" id="goalS"></div><span id="pct">体力 100%</span></div><div><div class="bar" id="spb"><i id="sp"></i></div><div class="goal" id="goal"></div><span id="kmh">速度</span></div></div>
-<div id="msg"><div id="big">ハネヤギ</div><div id="sub"></div><div id="tip"></div></div>
-<div id="share" hidden><button id="save" type="button">画像を保存</button><a id="post" target="_blank" rel="noopener">Xに投稿</a></div></div>
-<div id="panel"><div id="trk"><span style="top:25.5%">全開</span><span style="top:74.5%">休む</span><span class="l" style="top:25.5%">全開</span><span class="l" style="top:74.5%">休む</span><button id="btn" type="button">スタート</button></div></div>
+<div id="msg"><div id="big">ハネヤギ</div><div id="sub"></div><div id="tip"></div></div></div>
+<div id="panel"><div id="share" hidden><a id="post" target="_blank" rel="noopener">Xに投稿</a><button id="save" type="button">画像を保存</button></div><div id="trk"><span style="top:25.5%">全力</span><span style="top:74.5%">休む</span><span class="l" style="top:25.5%">全力</span><span class="l" style="top:74.5%">休む</span><button id="btn" type="button">スタート</button></div></div>
 <div id="shot" hidden><span>画像を長押しして保存</span><img id="shotImg" alt="ハネヤギの記録"><button id="shotX" type="button">閉じる</button></div>
 <script>
 const $=i=>document.getElementById(i), cv=$('cv'), main=cv.getContext('2d');let c=main;
@@ -110,16 +110,17 @@ let state='title',time=0,holding=false,u=0,uShow=0,stop=0,shake=0,punch=0,dust=[
 let countT=.75,best=0,hint='';const KEY=()=>'goat-jump:v4:'+STG.id;try{best=parseFloat(localStorage.getItem(KEY()))||0}catch(e){}
 const fmt=a=>a.toLocaleString('ja-JP',{minimumFractionDigits:1,maximumFractionDigits:1})+'m';
 const g={}, cam={y:0,S:10,gy:.72,gx:.5};
-function reset(){shareOff();Object.assign(g,{x:0,y:hgt(0),v:0,vx:0,vy:0,st:1,tired:false,ramp:false,zone:false,s:0,late:0,in:0,coast:0,dead:false,E:0,dnBurn:0,upRest:0,warn:0,slid:false,pt:0,mach:0,over:false,overT:0,zu:0,zd:0,ph:0,rot:0,roll:0,y0:0,alt:0});holding=false;hint='';u=0;stop=0;shake=0;punch=0;dust=[];rings=[];gate=0;passed=0;beat=false;res=null;ts=1;tone01=blurL=0;cam.y=g.y;cam.S=base()*10;document.body.classList.remove('inv')}
+function reset(){shareOff();Object.assign(g,{paw:0,pw:0,x:0,y:hgt(0),v:0,vx:0,vy:0,st:1,tired:false,ramp:false,zone:false,s:0,late:0,in:0,coast:0,dead:false,E:0,dnBurn:0,upRest:0,warn:0,slid:false,pt:0,mach:0,over:false,overT:0,zu:0,zd:0,ph:0,rot:0,roll:0,y0:0,alt:0});holding=false;hint='';u=0;stop=0;shake=0;punch=0;dust=[];rings=[];gate=0;passed=0;beat=false;res=null;ts=1;tone01=blurL=0;cam.y=g.y;cam.S=base()*10;document.body.classList.remove('inv')}
 function say(b,s='',cls=''){const e=$('big');e.className='';e.textContent=b;$('sub').textContent=s;$('tip').textContent='';if(cls){void e.offsetWidth;e.className=cls}}
 const spd=v=>v>=MACH?'マッハ'+(Math.floor(v/MACH*100)/100).toFixed(2):Math.round(v*3.6).toLocaleString()+'km/h';
 const btn=t=>{if($('btn').textContent!==t)$('btn').textContent=t};
 function title(){reset();state='title';say('ハネヤギ','押したまま上へスライドで加速\nジャンプ台で離すと離陸'+(best?`\n自己ベスト ${fmt(best)}`:''));btn('スタート')}
 
 function press(){audio();
- if(state==='title'||(state==='end'&&time>lockT)||(g.over&&time>g.overT+.25)){countT=state==='title'?.75:.45;reset();state='count';time=0;lastCount=0;btn('');return}
+ if(state==='title'||(state==='end'&&time>lockT)||(g.over&&time>g.overT+.25)){countT=state==='title'?.75:.45;reset();state='count';time=0;lastCount=0;btn('');holding=true;return}
+ if(state==='count'){if(!holding){holding=true;u=0;buzz(10)}return}
  if(state==='run'&&!holding&&!g.late){holding=true;u=0;g.coast=0;if(!(g.zt>0))$('big').textContent='';if(g.ramp)return;btn('');buzz(15);puff(1800,.18,.35);for(let i=0;i<8;i++)kick(1.4)}}
-function release(){if(state!=='run'||!holding)return;holding=false;if(g.ramp&&g.s>=RL*GO)launch();else{u=0;g.coast=1+clamp(g.v/300,0,1)}}
+function release(){if(state==='count'){holding=false;u=0;return}if(state!=='run'||!holding)return;holding=false;if(g.ramp&&g.s>=RL*GO)launch();else{u=0;g.coast=1+clamp(g.v/300,0,1)}}
 const tier=st=>Math.min(T.step.length-1,Math.floor(st*20+1e-9)),sfac=st=>T.step[tier(st)]; // 残り体力5%ごとの段階。35%で頭打ち
 const vfac=v=>Math.sqrt(Math.max(1,v/STG.goal)); // 音速を超えた速度の上乗せ（高さに比例して効く）
 function launch(){const d=RL-g.s,q=g.late?.9:d<=T.perfect?1:1-.5*(d-T.perfect)/(RL*(1-GO)-T.perfect);
@@ -138,9 +139,9 @@ function trip(){state='trip';holding=false;time=0;g.vy=3+Math.min(16,g.v*.08);g.
 const pct=st=>st>0?Math.max(1,Math.floor(st*100+1e-9)):0; // 切り捨て。20%と出たら必ず20%以上
 function speedTip(){const st=pct(g.st);
  if(g.dnBurn>.12)return g.dnBurn>.5?'下りで体力を使いすぎた。下りは休もう':`下りで体力を${Math.round(g.dnBurn*100)}%使った。下りは休もう`;
- if(g.upRest>216)return '上りで休んで失速した。上りこそ踏もう';
- if(g.st>T.top+.1)return g.zu/Math.max(1,g.zd)<.85?`体力はまだ${st}%ある。黒い区間でもっと踏める`:`体力はまだ${st}%ある。道中の上りでもっと踏める`;
- return '上りで踏み、下りで休むと速度が乗る'}
+ if(g.upRest>216)return '上りで休んで失速した。上りこそ脚を使おう';
+ if(g.st>T.top+.1)return g.zu/Math.max(1,g.zd)<.85?`体力はまだ${st}%ある。黒い区間で脚を使おう`:`体力はまだ${st}%ある。道中の上りで脚を使おう`;
+ return '上りで脚を使い、下りでためると速度が乗る'}
 function advice(){const H=(v,q,f,i)=>Math.pow(v*Math.sin(RA)*q*f*vfac(i),2)/2/T.g,f=sfac(res.st),h=H(res.v,res.q,f,g.in),m=x=>Math.round(x).toLocaleString(),L=[],n=tier(res.st)+1;
  L.push([H(res.v,1,f,g.in)-h,x=>res.late?`離すのが少し遅い。ぴったりなら +${m(x)}m`:`離すのが早い。あと${(res.d-T.perfect).toFixed(1)}m我慢すれば +${m(x)}m`]);
  if(n<T.step.length)L.push([H(res.v,res.q,T.step[n],g.in)-h,x=>`体力をあと${n*5-pct(res.st)}%残せば次の段。+${m(x)}m`]);
@@ -158,8 +159,12 @@ function step(dt){time+=dt;if(g.mach)g.mach+=dt;const wd=dt*(state==='run'?ts:1)
  for(const o of dust){o.t+=wd;o.x+=o.vx*wd;o.y+=o.vy*wd;if(!o.f)o.vy-=14*wd}dust=dust.filter(o=>o.t<o.l);
  for(const o of rings){o.r+=o.s*dt;o.s*=1-1.3*dt}rings=rings.filter(o=>o.s>3);
  shake*=Math.exp(-dt*5);
- if(state==='count'){const n=Math.floor(time/countT);if(n>=3){state='run';time=0;say('');g.v=2;btn('長押し');puff(3000,.12,.6);tone(300,900,.25,.2,'square');bleat(1,.6)}
-  else if(n+1>lastCount){lastCount=n+1;say(String(3-n),'','num pop');tone(440,440,.16,.25,'square')}return}
+ if(state==='count'){const n=Math.floor(time/countT);if(n>=3){state='run';time=0;say('');g.v=2;btn(holding?'':'長押し');puff(3000,.12,.6);tone(300,900,.25,.2,'square');bleat(1,.6);if(holding){buzz(15+u*25);puff(1800,.18,.35);shake=u*6;for(let i=0;i<8+u*10;i++)kick(1.4)}}
+  else if(n+1>lastCount){lastCount=n+1;say(String(3-n),'','num pop');tone(440,440,.16,.25,'square')}
+  // 押している間は前脚で地面をかく。深くスライドするほど速く、激しい
+  if(holding&&(keys.up||keys.down))u=clamp(u+(keys.up?1:-1)*dt*1.8,0,1);
+  g.pw+=((holding?1:0)-g.pw)*Math.min(1,dt*14);
+  if(holding){const o=g.paw;g.paw+=dt*(2+u*3.5);if(Math.floor(g.paw+.4)>Math.floor(o+.4)){puff(900+u*900,.09,.16+u*.24);buzz(5+u*10);for(let i=0;i<2+u*4;i++)dust.push({x:g.x-1.3-Math.random()*.7,y:g.y+.1,vx:-(3+Math.random()*5)*(.7+u*1.3),vy:(1+Math.random()*3)*(.6+u),r:(.08+Math.random()*.12)*(1+u*.8),t:0,l:.25+Math.random()*.3})}}else g.paw=0;return}
  if(state==='run'){gate=Math.min(1,gate+dt*4);
   if(g.zone&&!g.ramp){g.zd+=g.v*dt;g.zu+=u*g.v*dt}
   if(holding&&(keys.up||keys.down))u=clamp(u+(keys.up?1:-1)*dt*1.8,0,1);
@@ -238,13 +243,14 @@ function goat(x,y,k,rot,mode){const r=clamp((g.v-7)/12,0,1),p=g.ph,air=mode==='a
  const pz=air&&g.E&&state!=='run'?(state==='end'?0:clamp((g.vy/g.vy0-.12)/.38,0,1)):-1;if(pz>0)c.transform(1+.14*pz,0,0,1-.07*pz,0,-4*pz);const w=still?0:time*(lie&&state==='end'?3:lie?22:9),wv=n=>Math.sin(w+n)*(lie?9:4);
  let st=mix(17,40,r),li=mix(13,30,r);
  const off=r>.5?[0,.14,.5,.64]:[0,.5,.5,0];
- const tk=still?[[-5,0],[3,0],[-3,0],[5,0]]:lie?[[-14+wv(0),-4],[8+wv(2),-2],[-6+wv(4),-3],[14+wv(1),-5]]:pz>=0?[[mix(-30,-59,pz),mix(-8,-50,pz)],[mix(-46,-55,pz),mix(-16,-40,pz)],[mix(20,60,pz),mix(-46,-66,pz)],[mix(34,56,pz),mix(-62,-54,pz)]]:air?(state==='end'?[[-8+wv(0),2],[4+wv(2),2],[-5+wv(3),2],[8+wv(1),2]]:[[-46+wv(0),-18],[-38+wv(2),-10],[42+wv(3),-32],[34+wv(1),-20]]):[];
+ const pw=still?g.pw:0,pf=g.paw%1,px=pf<.4?mix(-12,40,pf/.4):mix(40,-12,(pf-.4)/.6),py=pf<.4?-30*Math.sin(pf/.4*Math.PI*.75):-21*Math.max(0,1-(pf-.4)*9);
+ const tk=still?[[-5-9*pw,0],[3,0],[-3-9*pw,0],[mix(5,px,pw),py*pw]]:lie?[[-14+wv(0),-4],[8+wv(2),-2],[-6+wv(4),-3],[14+wv(1),-5]]:pz>=0?[[mix(-30,-59,pz),mix(-8,-50,pz)],[mix(-46,-55,pz),mix(-16,-40,pz)],[mix(20,60,pz),mix(-46,-66,pz)],[mix(34,56,pz),mix(-62,-54,pz)]]:air?(state==='end'?[[-8+wv(0),2],[4+wv(2),2],[-5+wv(3),2],[8+wv(1),2]]:[[-46+wv(0),-18],[-38+wv(2),-10],[42+wv(3),-32],[34+wv(1),-20]]):[];
  leg(-33,-57,p+off[0],st,li,1,tk[0]);leg(30,-55,p+off[2],st,li,-1,tk[2]);
  leg(-30,-57,p+off[1],st,li,1,tk[1]);leg(26,-55,p+off[3],st,li,-1,tk[3]);
  c.beginPath();c.moveTo(-48,-68);c.bezierCurveTo(-45,-86,-22,-88,0,-83);c.bezierCurveTo(14,-80,24,-86,34,-92);c.lineTo(48,-66);c.bezierCurveTo(44,-48,32,-44,22,-44);c.bezierCurveTo(5,-39,-10,-41,-22,-47);c.bezierCurveTo(-38,-44,-50,-52,-48,-68);c.fill();
  c.save();c.translate(-46,-76);c.rotate(Math.sin(p*12.6)*.3-r*.3);c.beginPath();c.moveTo(-1,8);c.quadraticCurveTo(-14,0,-17,-15);c.quadraticCurveTo(-6,-12,5,-5);c.fill();c.restore();
  // 首と頭
- c.save();c.translate(34,-74);c.rotate(still?Math.sin(time*2)*.03:pz>=0?mix(-.22,.34,pz):air?(state==='end'?.05:-.12):mix(0,.42,r)+Math.sin(p*Math.PI*2)*mix(.05,.1,r)+(g.tired?.35:0));c.translate(-34,74);
+ c.save();c.translate(34,-74);c.rotate(still?Math.sin(time*2)*.03+pw*(.2+.16*u+Math.sin(pf*Math.PI*2)*(.04+.06*u)):pz>=0?mix(-.22,.34,pz):air?(state==='end'?.05:-.12):mix(0,.42,r)+Math.sin(p*Math.PI*2)*mix(.05,.1,r)+(g.tired?.35:0));c.translate(-34,74);
  c.beginPath();c.moveTo(18,-80);c.bezierCurveTo(30,-90,36,-108,43,-124);c.bezierCurveTo(48,-132,57,-131,62,-126);c.lineTo(79,-114);c.bezierCurveTo(84,-110,82,-103,76,-102);c.lineTo(65,-102);c.bezierCurveTo(59,-99,57,-88,54,-76);c.lineTo(47,-58);c.closePath();c.fill();
  c.beginPath();c.moveTo(70,-104);c.quadraticCurveTo(71,-90,62,-82);c.quadraticCurveTo(62,-94,59,-103);c.fill();
  c.beginPath();c.moveTo(45,-124);c.bezierCurveTo(43,-146,29,-154,13,-144);c.bezierCurveTo(28,-147,36,-138,56,-128);c.fill();
@@ -363,7 +369,9 @@ const ui=e=>e.target.closest&&e.target.closest('#share,#shot');
 addEventListener('pointerdown',e=>{if(ui(e))return;if(pid!==null||e.button>0)return;e.preventDefault();pid=e.pointerId;py=e.clientY;press()});
 addEventListener('pointermove',e=>{if(e.pointerId!==pid||!holding)return;const t=$('panel').clientHeight*.42;u=clamp((py-e.clientY)/t,0,1);if(e.clientY>py)py=e.clientY;if(py-e.clientY>t)py=e.clientY+t});
 for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(e.pointerId===pid){pid=null;release()}});
-for(const n of['touchstart','touchmove'])addEventListener(n,e=>{if(!ui(e))e.preventDefault()},{passive:false});
+// iPhoneの虫めがね（連打してから長押しで出る）を止める。画面全体だけでは効かなかったので、触る要素にも直接付ける
+for(const el of[window,$('scene'),$('panel'),$('btn')])for(const n of['touchstart','touchmove','touchend'])el.addEventListener(n,e=>{if(!ui(e)&&e.cancelable)e.preventDefault()},{passive:false});
+addEventListener('selectstart',e=>{if(!ui(e))e.preventDefault()});
 addEventListener('contextmenu',e=>{if(!ui(e))e.preventDefault()});
 const act=e=>e.code==='Space'||e.code==='Enter',ud={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down'};
 addEventListener('keydown',e=>{if(ui(e)||!$('shot').hidden)return;if(act(e)){e.preventDefault();if(!e.repeat&&!sp){sp=true;press()}}else if(ud[e.code]){e.preventDefault();if(holding&&sp)keys[ud[e.code]]=true}});
