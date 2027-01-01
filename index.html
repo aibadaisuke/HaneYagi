@@ -38,6 +38,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #yay{margin-top:8px;font-size:23px;line-height:1.3}
 #tip{display:inline-block;margin-top:8px;padding:3px 12px;background:var(--fg);color:var(--bg);text-shadow:none;border-radius:6px;font-size:16px;line-height:1.4}
 /* 翼が生えたときだけ、褒め言葉とアドバイスをヤギの足元へ下げる */
+/* 練習おわりの予告2行は並列。同じ大きさで、帯は付けない */
+#msg.hint #cm{margin-top:22px}#msg.hint #yay,#msg.hint #tip{display:block;margin:0;padding:0;background:none;color:inherit;text-shadow:inherit;font-size:21px;line-height:1.5}
 #msg.wing{bottom:0}#msg.wing #cm{position:absolute;left:0;right:0;bottom:10px}
 #panel{position:fixed;inset:auto 0 0 0;height:var(--p);background:#000;display:grid;place-items:center;color:#aaa}
 body.inv #panel{border-top:3px solid #fff}
@@ -79,7 +81,7 @@ body:not(.ride) #trk span,#trk span.out{opacity:0}
 @media(max-width:350px){#sub{font-size:15px}#yay{margin-top:4px;font-size:20px}#tip{margin-top:4px;padding:3px 8px;font-size:14px}}
 /* iPadなど：下端の線から操作部を離す */
 @media(min-width:700px) and (min-height:501px) and (pointer:coarse){#panel{padding-bottom:28px}}
-@media(max-height:480px){#share button,#share a,#again{top:calc(50% - 22px)}#hud{top:8px}#hud>div:last-child{text-align:right}#msg{top:36px}#big{font-size:28px;white-space:normal}#big.num{font-size:40px}#sub{font-size:14px;line-height:1.3;margin-top:2px}#btn{font-size:11px}#yay{margin-top:2px;font-size:17px}#tip{margin-top:2px;font-size:14px;padding:1px 10px}#msg.wing #cm{right:auto;left:12px;max-width:calc(50% - 90px);text-align:left}}
+@media(max-height:480px){#share button,#share a,#again{top:calc(50% - 22px)}#hud{top:8px}#hud>div:last-child{text-align:right}#msg{top:36px}#big{font-size:28px;white-space:normal}#big.num{font-size:40px}#sub{font-size:14px;line-height:1.3;margin-top:2px}#btn{font-size:11px}#yay{margin-top:2px;font-size:17px}#tip{margin-top:2px;font-size:14px;padding:1px 10px}#msg.wing #cm{right:auto;left:12px;max-width:calc(50% - 90px);text-align:left}#msg.hint #cm{margin-top:6px}#msg.hint #yay,#msg.hint #tip{font-size:16px;line-height:1.35}}
 body.calm #hud .low,body.calm #hud .up,body.calm .over,body.calm #big.pop{animation:none}
 </style></head><body>
 <div id="scene"><canvas id="cv"></canvas>
@@ -156,7 +158,7 @@ function showTop(){$('logv').innerHTML='<b>上位記録</b><table><tr><th></th><
 const fmt=a=>a.toLocaleString('ja-JP',{minimumFractionDigits:1,maximumFractionDigits:1})+'m';
 const g={}, cam={y:0,S:10,gy:.72,gx:.5};
 function reset(){shareOff();kira=[];Object.assign(g,{eye:0,fl:0,tm:0,wing:0,wf:1,stp:0,wait:false,msgT:0,peek:0,rv:null,cr:0,neg:0,paw:0,pw:0,x:0,y:hgt(0),v:0,vx:0,vy:0,st:1,tired:false,ramp:false,zone:false,s:0,late:0,in:0,coast:0,dead:false,E:0,warn:0,slid:false,pt:0,mach:0,over:false,overT:0,ph:0,rot:0,roll:0,y0:0,alt:0});holding=false;hint='';u=0;stop=0;shake=0;punch=0;dust=[];rings=[];gate=0;passed=0;beat=false;res=null;ts=1;tone01=blurL=0;cam.y=g.y;cam.S=base()*10;document.body.classList.remove('inv')}
-function say(b,s='',cls=''){const e=$('big');e.className='';$('msg').classList.remove('wing');e.textContent=b;$('sub').textContent=s;$('yay').textContent=$('tip').textContent='';if(cls){void e.offsetWidth;e.className=cls}}
+function say(b,s='',cls=''){const e=$('big');e.className='';$('msg').classList.remove('wing','hint');e.textContent=b;$('sub').textContent=s;$('yay').textContent=$('tip').textContent='';if(cls){void e.offsetWidth;e.className=cls}}
 const spd=v=>v>=MACH?'マッハ'+(Math.floor(v/MACH*100)/100).toFixed(2):Math.round(v*3.6).toLocaleString()+'km/h';
 const btn=t=>{if($('btn').textContent!==t)$('btn').textContent=t};
 function title(){PRAC=false;STG=STAGES[0];reset();state='title';say('ハネヤギ','押したまま上へスライドで加速\nジャンプ台で離すと離陸'+(best?`\n自己ベスト ${fmt(best)}`:''));btn('スタート')}
@@ -216,7 +218,7 @@ function advice(){const H=(v,q,f,i)=>Math.pow(v*Math.sin(RA)*q*f*vfac(i)*T.jump,
  if(g.in<STG.goal)L.push([H(Math.sqrt(STG.goal**2-2*T.climb*RH),res.q,f,STG.goal)-h,x=>`音速まであと${Math.ceil((STG.goal-g.in)*3.6)}km/h。届けば +${m(x)}m`]);
  L.sort((a,b)=>b[0]-a[0]);if(L[0][0]>h*.03)return L[0][1](L[0][0]);
  return '文句なし。あとは速度をどこまで伸ばせるか'}
-function end(b,s,cls,yay,tip){state='end';time=0;lockT=.55;say(b,s,cls);$('msg').classList.toggle('wing',!!g.wing);$('yay').textContent=yay;$('tip').textContent=tip;btn('もう\n一回')}
+function end(b,s,cls,yay,tip){state='end';time=0;lockT=.55;say(b,s,cls);$('msg').classList.toggle('wing',!!g.wing);$('msg').classList.toggle('hint',PRAC);$('yay').textContent=yay;$('tip').textContent=tip;btn('もう\n一回')}
 function kick(p){const n=clamp(g.v/60,0,1);dust.push({x:g.x-1-Math.random(),y:g.y+.1,vx:g.v*.5-Math.random()*8*p,vy:(1+Math.random()*5)*p*(.4+n),r:(.2+Math.random()*.5)*(.6+n)*p,t:0,l:.25+Math.random()*.4})}
 function enterRamp(){g.ramp=true;g.in=g.v;g.s=g.x-STG.end;buzz(20);tone(60,150,.9,.35,'triangle');
  for(let i=0;i<34;i++)dust.push({x:STG.lip-30+Math.random()*50,y:hgt(STG.end)+18+Math.random()*48,vx:(Math.random()-.4)*8,vy:(Math.random()-.2)*8,r:.2+Math.random()*.28,t:0,l:2,f:1,rock:Math.random()*6+.1})}
@@ -309,10 +311,10 @@ function step(dt){const rd=dt;if(g.eye&&state==='run'){shake=0;if((g.eye+=dt)>1.
   if(!PRAC&&best&&!beat&&g.alt>best){beat=true;punch=.5;shake=8;[784,988,1175,1568].forEach((f,i)=>tone(f,f,.3,.14,'square',i*.07))}
   $('big').className='num';$('big').textContent=fmt(g.alt);if(beat)$('sub').textContent='自己ベスト更新中！';
   if(!calm||g.alt>1000)document.body.classList.toggle('inv',g.alt>1000);
-  if(g.vy<=0&&PRAC){g.alt=g.H;bleat('up');doneP();end(fmt(g.H),'跳べた！　練習おわり','num pop','10,000mを越えると…？','60秒に遅れると…');btn('本番へ')}
+  if(g.vy<=0&&PRAC){g.alt=g.H;bleat('up');doneP();end(fmt(g.H),'跳べた！　練習おわり','num pop','10,000mを越えると…','60秒に遅れると…');btn('本番へ')}
   else if(g.vy<=0){const a=g.alt=g.H,nw=a>best,old=best;if(nw){best=a;try{localStorage.setItem(KEY(),a)}catch(e){}}rank({h:a});if(nw){bleat('me',1.08,.24);bleat('up',1.1,.85,.32)}else bleat('up');
    const p=res.late?'踏切 遅れ':res.q===1?'踏切 ぴったり':`踏切 ${res.d.toFixed(1)}m手前`;
-   end(fmt(a),(nw?(old?`自己ベスト更新！ 前回 ${fmt(old)}`:'初記録！'):`自己ベスト ${fmt(best)}`)+`　${g.tm.toFixed(1)}秒\n進入 ${spd(g.in)}　体力 ${pct(res.st)}%　${p}`,'num pop',praise(old),advice());shareReady()}}}
+   end(fmt(a),(nw?(old?`自己ベスト更新！ 前回 ${fmt(old)}`:'初記録！'):`自己ベスト ${fmt(best)}`)+`　${g.tm.toFixed(1)}秒\n進入 ${spd(g.in)}　体力 ${pct(res.st)}%　${p}`,'num pop',praise(old),advice());shareReady(nw&&old>0)}}}
 
 /* ===== 描画 ===== */
 let W=390,H=460,FG='#000',BG='#fff',DP=1;const MG=200,b1=document.createElement('canvas'),b2=document.createElement('canvas'),x1=b1.getContext('2d'),x2=b2.getContext('2d');
@@ -471,8 +473,8 @@ function draw(dt){c=main;c.setTransform(DP,0,0,DP,0,0);const B=base(),fly=state=
 
 /* ===== 画像の保存とXへの投稿（ジャンプ成功時だけ）。画像にはURLを入れない ===== */
 const PAGE='https://aibadaisuke.github.io/HaneYagi/';let shot=null,shotId=0;
-function shareReady(){const n=Math.floor(res.H).toLocaleString('ja-JP')+'m';
- $('post').href='https://x.com/intent/post?text='+encodeURIComponent(`ハネヤギで ${n} 跳んだ！\n進入 ${spd(g.in)}・残り体力 ${pct(res.st)}%\n#ハネヤギ ${PAGE}`);
+function shareReady(up){const n=Math.floor(res.H).toLocaleString('ja-JP')+'m';
+ $('post').href='https://x.com/intent/post?text='+encodeURIComponent(`${up?'自己ベスト更新！\n':''}ハネヤギで ${n} 跳んだ！\n進入 ${spd(g.in)}・残り体力 ${pct(res.st)}%\n#ハネヤギ ${PAGE}`);
  $('share').hidden=false;laySide();const id=++shotId;shot=null;setTimeout(()=>{if(id===shotId&&state==='end'&&res)snap(id)},600)}
 function shareOff(){shotId++;shot=null;$('share').hidden=true}
 function snap(id){ // 4:5の画像を別に描く。画面の大きさには左右されない
